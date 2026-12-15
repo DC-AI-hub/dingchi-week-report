@@ -1,0 +1,57 @@
+.metrics{--strip:url("@/assets/dashboard/leader-metrics/leader-metric-strip.png");display:grid;grid-template-columns:repeat(5,1fr);background:var(--strip) center/100% 100% no-repeat;height:clamp(80px,max(10.8vh,5.6vw),140px);flex:none;border-radius:13px;overflow:hidden}
+.metric{position:relative;isolation:isolate;--slice:0%;--accent:#147bff;--fade:#66d3ff;padding-left:36%;display:flex;flex-direction:column;justify-content:center;font-weight:bold;line-height:1.15;font-size:clamp(13px,1vw,22px)}
+.metric strong{font:750 clamp(24px,2.1vw,46px)/1.16 Arial;color:#125ec7}
+.metric:nth-child(2) strong{color:#6731cc}.metric:nth-child(3) strong{color:#007376}.metric:nth-child(5) strong{color:#985100}
+.metric:nth-child(2){--slice:25%;--accent:#7b32ed;--fade:#be8cff}
+.metric:nth-child(3){--slice:50%;--left:28%;--right:46%;--accent:#00a97c;--fade:#46e7c1}
+.metric:nth-child(4){--slice:75%;--left:35%;--right:40%}
+.metric:nth-child(5){--slice:100%;--accent:#ff9200;--fade:#ffdc79}
+/* 用同一底图紧邻的背景覆盖原有固定色线，保留图标和卡片边缘。 */
+.metric::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--strip) var(--slice) center/500% 100% no-repeat;
+  clip-path:inset(76% var(--right,34%) 14% var(--left,40%));
+  transform:translateY(8%);
+  pointer-events:none;
+}
+.metric small::after{
+  content:"";
+  display:block;
+  height:clamp(2px,.15vw,3px);
+  margin-top:3px;
+  border-radius:99px;
+  background:linear-gradient(90deg,var(--accent),var(--fade));
+}
+.metric small{align-self:flex-start;width:fit-content;font-size:clamp(11px,.83vw,17px);color:#28507d;margin-top:3px;font-weight:500}
+button{font:inherit;border:0;cursor:pointer;background:none;color:#165eb2;border-radius:7px;font-size:clamp(12px,.9vw,18px);padding:3px 5px}
+button:hover{background:#edf6ff}
+.brief,.split,.tabs,.dock{display:flex;align-items:center;gap:10px}
+.brief{background:linear-gradient(100deg,#f3faff,#fff 54%,#fff6ed);border:1px solid #c6dff7;border-radius:9px;color:#214374;padding:7px 15px;font-size:clamp(13px,1vw,20px)}
+.brief strong{color:#1160c5;border-right:1px solid #c2dbfb;padding-right:14px;white-space:nowrap}
+.brief button,.alerts em{margin-left:auto;color:#bf4c15;font-weight:600;white-space:nowrap;font-style:normal}
+.wall{display:grid;grid-template-columns:1.41fr 1.12fr 1fr;grid-template-rows:1.08fr 1fr;gap:var(--gap);flex:1;min-height:0}
+section{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;border-radius:12px;padding:clamp(10px,1.45vh,22px) clamp(12px,1.15vw,26px);background:linear-gradient(150deg,#fff 60%,#f5faff);border:1px solid #c5e1fc;box-shadow:0 5px 15px #296ab80a}
+.split{justify-content:space-between}
+h2{font-size:clamp(15px,1.15vw,26px);color:#0a2b58;display:flex;align-items:center;gap:8px;margin:0;white-space:nowrap}
+h2:before{content:"";width:4px;background:linear-gradient(#6bcfff,#1a6af2);height:1em;border-radius:3px}
+section:nth-of-type(2) h2:before{background:#8764e8}section:nth-of-type(5) h2:before{background:#ff8e47}
+p{margin:0}.wall p,.empty{text-align:center;font-size:clamp(12px,.92vw,19px);color:#496685}
+.empty{margin:auto;z-index:1;background:#ffffffc9;border-radius:10px;padding:6px 12px}
+.chart{flex:1;min-height:0;z-index:1}
+.tabs{gap:2px;background:#edf4ff;border-radius:9px;padding:2px}.tabs button{padding:4px 10px;color:#305d95}.tabs .on{color:#fff;background:linear-gradient(115deg,#3289fa,#145dd4)}
+.gauge:after{content:"";pointer-events:none;position:absolute;inset:10% 0 8%;background:url("@/assets/dashboard/personal-overall-completion-bg.png") center/contain no-repeat;mix-blend-mode:multiply;opacity:.47}
+.matrix,.alerts{display:grid;flex:1;min-height:0;margin-top:7px;grid-auto-rows:minmax(36px,1fr);overflow:auto}
+.matrix>*{display:grid;grid-template-columns:1.2fr repeat(4,1fr);align-items:center;gap:4px;text-align:center;padding:0 5px}
+.matrix>* :first-child{text-align:left}.matrix>div{background:#eff6ff;color:#486389;font-size:13px}
+.matrix button,.alerts button{border-top:1px solid #e0ecfa;color:#183761;font-size:clamp(13px,1vw,21px)}
+.matrix b{color:#008370}.matrix .hot{background:#ffede0;color:#be3919;border-radius:5px}
+.alerts button{display:grid;text-align:left;grid-template-columns:1fr 23% 20%;align-items:center;gap:5px}
+.alerts span,.matrix span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.all{text-align:right}.dock{justify-content:center;padding-right:78px}.dock button{flex:1;max-width:220px;font-weight:600;background:linear-gradient(#fff,#edf6ff);color:#19569e;border:1px solid #bad9f8;padding:6px}
+.dock button:hover{background:#1668d7;color:#fff}
+@media(max-width:1250px){.tabs button{padding:3px 6px}.wall{grid-template-columns:1.34fr 1.16fr 1fr}section{padding:10px}}
+@media(max-width:1050px){.wall{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:270px}.brief,.dock{flex-wrap:wrap}.metrics{background:none;grid-template-columns:repeat(2,1fr);height:auto;gap:8px}.metric{height:86px;background:var(--strip) var(--slice) center/500% 100% no-repeat}.metric:nth-child(3){--slice:51%;--left:24%}.dock button{flex:none}}
+@media(max-width:680px){.wall{grid-template-columns:1fr}.metric{font-size:12px;height:76px}.metric small{font-size:10px}.metric strong{font-size:20px}}
