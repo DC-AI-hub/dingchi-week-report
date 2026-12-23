@@ -5,8 +5,9 @@ import RoleFilterSelect from "@/features/directory/components/RoleFilterSelect.v
 import PersonSelect from "@/features/directory/components/PersonSelect.vue"
 import GroupTreeSelect from "@/features/directory/components/GroupTreeSelect.vue"
 import type { DirectoryGroup, DirectoryUserOption } from "@/features/directory/types"
+import { http } from "@/shared/api/http"
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     monthKey: string
     periodStart: string
@@ -20,9 +21,66 @@ withDefaults(
     showName?: boolean
     employeeId?: string
     userOptions?: DirectoryUserOption[]
+    exportView?: "mine" | "members" | "shared" | "all"
   }>(),
-  { roleCode: "", groupId: "", groupOptions: () => [], showGroup: false, showPerson:false, employeeId:"",userOptions:()=>[] },
+  { roleCode: "", groupId: "", groupOptions: () => [], showGroup: false, showPerson:false, employeeId:"",userOptions:()=>[], exportView: "all" },
 )
+
+const exporting = ref(false)
+const exportError = ref("")
+
+async function exportErrorMessage(error: unknown) {
+  const data = (error as { response?: { data?: unknown } })?.response?.data
+  if (data instanceof Blob) {
+    try {
+      const payload = JSON.parse(await data.text())
+      if (payload?.error?.message) return String(payload.error.message)
+    } catch {
+      /* 非 JSON 错误响应 */
+    }
+  }
+  const message = (error as { message?: string })?.message
+  return message && !/status code/i.test(message) ? message : "导出失败，请稍后重试或缩小筛选范围"
+}
+
+async function handleExport() {
+  if (exporting.value) return
+  exporting.value = true
+  exportError.value = ""
+  try {
+    const params: Record<string, string> = { view: props.exportView }
+    if (props.monthKey) params.month_key = props.monthKey
+    if (props.periodStart) params.period_start = props.periodStart
+    if (props.periodEnd) params.period_end = props.periodEnd
+    if (props.roleCode) params.role_code = props.roleCode
+    if (props.groupId) params.group_id = props.groupId
+    if (props.employeeId) params.employee_id = props.employeeId
+    if (props.employeeName) params.employee_name = props.employeeName
+    const response = await http.get("/v1/report-submissions/weekly/export/", {
+      params,
+      responseType: "blob",
+      timeout: 120000,
+    })
+    const disposition = String(response.headers["content-disposition"] || "")
+    const matched = /filename\*=UTF-8''([^;]+)/.exec(disposition)
+    const filename = matched ? decodeURIComponent(matched[1]) : `周报导出_${Date.now()}.xlsx`
+    const blob = new Blob([response.data], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    exportError.value = await exportErrorMessage(error)
+  } finally {
+    exporting.value = false
+  }
+}
 
 const emit = defineEmits<{
   "update:monthKey": [value: string]
@@ -135,7 +193,22 @@ function updatePeriodStart(value: string) {
     <div class="report-filter-actions">
       <button class="primary-button" type="submit">查询</button>
       <button class="ghost-button" type="button" @click="emit('reset')">重置</button>
+      <button
+        class="ghost-button"
+        type="button"
+        :disabled="exporting"
+        title="导出当前筛选条件下所有可见周报（本人、下属及共享）"
+        @click="handleExport"
+      >
+        {{ exporting ? "导出中..." : "导出 Excel" }}
+      </button>
     </div>
+    <p
+      v-if="exportError"
+      style="width: 100%; margin: 6px 0 0; color: #d85a30; font-size: 12px"
+    >
+      {{ exportError }}
+    </p>
   </form>
 </template>
 

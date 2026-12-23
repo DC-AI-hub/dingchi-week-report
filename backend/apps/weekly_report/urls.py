@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import monthly_overview_views, submission_views, views
+from . import monthly_overview_views, submission_export_views, submission_views, views
 from . import monthly_plan_management_views as monthly_views
 from .monthly_plan_task_views import (
     monthly_plan_task_list_view,
@@ -30,6 +30,7 @@ urlpatterns = [
         "report-submissions/<str:kind>/context/", submission_views.resource, {"action": "context"}
     ),
     path("report-submissions/<str:kind>/", submission_views.resource),
+    path("report-submissions/weekly/export/", submission_export_views.weekly_export_view),
     path("report-submissions/<str:kind>/<str:submission_id>/", submission_views.resource),
     path(
         "report-submissions/<str:kind>/<str:submission_id>/<str:action>/", submission_views.resource
