@@ -1,5 +1,8 @@
 """周报 Excel 导出：可见范围与列表页完全同源，读得到的周报即可导出。
 
+导出以「周报正文」为主：每日工作总结、工作事项与进展直接展开在单元格中，
+不再只导出周期、状态等元信息。
+
 范围说明：
 - mine    仅本人周报
 - members 本人 + 可见下属（scope=all 时为全部在职人员）
@@ -10,7 +13,7 @@
 from __future__ import annotations
 
 import io
-from datetime import datetime
+from collections import defaultdict
 
 from django.utils import timezone
 from openpyxl import Workbook
@@ -18,6 +21,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from apps.accounts.public import (
+    account_role_name,
     account_role_scope,
     shared_report_owner_ids,
     user_profiles,
@@ -26,6 +30,7 @@ from apps.accounts.public import (
 
 from .. import dao as report_dao
 from .. import submission_dao as dao
+from ..models import WeeklyReportDailyTask
 from . import submission_list as lists
 
 MAX_EXPORT_SUBMISSIONS = 500
@@ -42,19 +47,9 @@ STATUS_LABELS = {
     "deleted": "已删除",
 }
 
-RISK_LABELS = {
-    "low": "低",
-    "medium": "中",
-    "high": "高",
-    "none": "无",
-}
-
-ON_TIME_LABELS = {
-    "on_time": "按期",
-    "delayed": "延期",
-    "early": "提前",
-    "not_due": "未到期",
-}
+RISK_LABELS = {"low": "低", "medium": "中", "high": "高", "none": "无"}
+ON_TIME_LABELS = {"on_time": "按期", "delayed": "延期", "early": "提前", "not_due": "未到期"}
+WEEKDAYS = "一二三四五六日"
 
 HEADER_FILL = PatternFill("solid", fgColor="477EE7")
 HEADER_FONT = Font(name="微软雅黑", size=10, bold=True, color="FFFFFF")
@@ -107,10 +102,85 @@ def _period(parent) -> str:
     return parent.month_key or ""
 
 
+def _daily_blocks(report_ids):
+    """一次性取回所有日报，避免逐份查询。"""
+    grouped = defaultdict(list)
+    if not report_ids:
+        return grouped
+    rows = (
+        WeeklyReportDailyTask.objects.filter(report_id__in=report_ids)
+        .order_by("report_id", "work_date", "id")
+        .values("report_id", "work_date", "work_content")
+    )
+    for row in rows:
+        grouped[int(row["report_id"])].append(row)
+    return grouped
+
+
+def _daily_text(days) -> str:
+    """每日总结合并为可读正文：【12-21 周一】内容。"""
+    blocks = []
+    for day in days:
+        content = _text(day.get("work_content"))
+        if not content:
+            continue
+        date = day.get("work_date")
+        label = f"{date:%m-%d} 周{WEEKDAYS[date.weekday()]}" if date else "未标日期"
+        blocks.append(f"【{label}】\n{content}")
+    return "\n\n".join(blocks)
+
+
+def _items_text(items) -> str:
+    """工作事项合并为可读正文，含进展与完成率。"""
+    blocks = []
+    for index, item in enumerate(items, start=1):
+        title = _text(item.get("task_name_snapshot")) or f"事项 {index}"
+        lines = [f"{index}. {title}"]
+        customer = _text(item.get("customer_name_snapshot"))
+        if customer:
+            lines.append(f"   客户：{customer}")
+        for label, key in (("工作内容", "work_content"), ("产出", "output_description")):
+            value = _text(item.get(key))
+            if value:
+                lines.append(f"   {label}：{value}")
+        progress = _text(item.get("progress_text"))
+        rate = _percent(item.get("completion_rate"))
+        if progress or rate:
+            suffix = f"（完成率 {rate}）" if rate else ""
+            lines.append(f"   进展：{progress}{suffix}")
+        planned = _text(item.get("planned_completion_date"))
+        actual = _text(item.get("actual_completion_date"))
+        if planned or actual:
+            lines.append(f"   计划完成：{planned or '—'}　实际完成：{actual or '—'}")
+        delay = _text(item.get("delay_reason"))
+        if delay:
+            lines.append(f"   延期原因：{delay}")
+        next_action = _text(item.get("next_action"))
+        if next_action:
+            lines.append(f"   下一步：{next_action}")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
+def _risk_text(part) -> str:
+    blocks = []
+    level = RISK_LABELS.get(part.risk_level, _text(part.risk_level))
+    if level:
+        blocks.append(f"风险等级：{level}" + ("（已阻塞）" if part.risk_blocked else ""))
+    for label, value in (
+        ("风险说明", _text(part.risk_reason)),
+        ("所需支持", _text(part.support_needed)),
+        ("预计解决", _text(part.expected_resolve_date)),
+    ):
+        if value:
+            blocks.append(f"{label}：{value}")
+    return "\n".join(blocks)
+
+
 def _sheet(workbook, title, headers, rows, widths):
     sheet = workbook.create_sheet(title)
     sheet.append(headers)
-    for index, header in enumerate(headers, start=1):
+    for index in range(1, len(headers) + 1):
         cell = sheet.cell(row=1, column=index)
         cell.fill = HEADER_FILL
         cell.font = HEADER_FONT
@@ -131,7 +201,7 @@ def _sheet(workbook, title, headers, rows, widths):
 
 
 def export_weekly(user, role_code, filters):
-    """返回 (文件名, xlsx 字节)。权限与列表一致，不读取任何越权数据。"""
+    """返回 (文件名, xlsx 字节, 周报份数, 正文行数)。权限与列表一致。"""
     lists.validate_filters("weekly", filters)
     view = filters.get("view") or "all"
     owners = visible_owner_ids(user, role_code, view)
@@ -148,7 +218,8 @@ def export_weekly(user, role_code, filters):
         raise ValueError("没有符合筛选条件的周报可导出。")
 
     profiles = user_profiles([row.employee_id for row in submissions])
-    overview_rows = []
+    body_rows = []
+    daily_rows = []
     detail_rows = []
 
     for parent in submissions:
@@ -156,23 +227,17 @@ def export_weekly(user, role_code, filters):
         employee_name = profile.get("employee_name", "")
         group_name = profile.get("group_name", "")
         parts = dao.part_rows(parent)
-        role_names = " / ".join(_role_name(part.role_code) for part in parts)
-        summaries = "\n".join(part.summary for part in parts if part.summary)
-        submitted_at = timezone.localtime(parent.submitted_at).strftime("%Y-%m-%d %H:%M") if parent.submitted_at else ""
-        overview_rows.append(
-            [
-                _period(parent),
-                parent.month_key or "",
-                employee_name,
-                group_name,
-                role_names,
-                STATUS_LABELS.get(parent.status, parent.status),
-                submitted_at,
-                summaries,
-            ]
+        daily_map = _daily_blocks([part.id for part in parts])
+        submitted_at = (
+            timezone.localtime(parent.submitted_at).strftime("%Y-%m-%d %H:%M")
+            if parent.submitted_at
+            else ""
         )
+
         for part in parts:
-            role_name = _role_name(part.role_code)
+            role_name = account_role_name(part.role_code)
+            items = report_dao.get_report_items(part.id)
+            days = daily_map.get(int(part.id), [])
             base = [
                 _period(parent),
                 employee_name,
@@ -180,7 +245,28 @@ def export_weekly(user, role_code, filters):
                 role_name,
                 STATUS_LABELS.get(part.status, part.status),
             ]
-            for item in report_dao.get_report_items(part.id):
+            body_rows.append(
+                base
+                + [
+                    submitted_at,
+                    _daily_text(days),
+                    _items_text(items),
+                    _text(part.summary),
+                    _risk_text(part),
+                    _text(part.next_action),
+                ]
+            )
+            for day in days:
+                date = day.get("work_date")
+                daily_rows.append(
+                    base[:4]
+                    + [
+                        f"{date:%Y-%m-%d}" if date else "",
+                        f"周{WEEKDAYS[date.weekday()]}" if date else "",
+                        _text(day.get("work_content")),
+                    ]
+                )
+            for item in items:
                 detail_rows.append(
                     base
                     + [
@@ -192,92 +278,69 @@ def export_weekly(user, role_code, filters):
                         _percent(item.get("completion_rate")),
                         _text(item.get("planned_completion_date")),
                         _text(item.get("actual_completion_date")),
-                        ON_TIME_LABELS.get(item.get("on_time_status"), _text(item.get("on_time_status"))),
+                        ON_TIME_LABELS.get(
+                            item.get("on_time_status"), _text(item.get("on_time_status"))
+                        ),
                         _text(item.get("delay_reason")),
                         _text(item.get("next_action")),
                         _text(item.get("owner_name_snapshot")),
                         _text(item.get("collaborator_names")),
                     ]
                 )
-            if part.summary or part.risk_reason or part.next_action or part.support_needed:
-                detail_rows.append(
-                    base
-                    + [
-                        "",
-                        "【周报小结】",
-                        _text(part.summary),
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                    ]
-                )
-            if part.risk_reason or part.support_needed:
-                detail_rows.append(
-                    base
-                    + [
-                        "",
-                        "【风险与支持】",
-                        f"风险等级：{RISK_LABELS.get(part.risk_level, _text(part.risk_level))}\n"
-                        f"风险说明：{_text(part.risk_reason)}\n"
-                        f"所需支持：{_text(part.support_needed)}\n"
-                        f"下一步：{_text(part.next_action)}",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                        "",
-                    ]
-                )
-
-    overview_headers = ["周报周期", "月份", "姓名", "部门/分组", "职位", "状态", "提交时间", "周报小结"]
-    detail_headers = [
-        "周报周期",
-        "姓名",
-        "部门/分组",
-        "职位",
-        "状态",
-        "客户",
-        "工作事项",
-        "工作内容",
-        "产出说明",
-        "进展情况",
-        "完成率",
-        "计划完成",
-        "实际完成",
-        "是否按期",
-        "延期原因",
-        "下一步安排",
-        "负责人",
-        "协作人",
-    ]
 
     workbook = Workbook()
     workbook.remove(workbook.active)
     _sheet(
         workbook,
-        "周报总览",
-        overview_headers,
-        overview_rows,
-        [26, 10, 12, 18, 22, 10, 18, 80],
+        "周报正文",
+        [
+            "周报周期",
+            "姓名",
+            "部门/分组",
+            "职位",
+            "状态",
+            "提交时间",
+            "本周工作（每日总结）",
+            "工作事项与进展",
+            "周报小结",
+            "风险与所需支持",
+            "下一步安排",
+        ],
+        body_rows,
+        [24, 11, 16, 16, 9, 16, 70, 70, 40, 32, 32],
     )
     _sheet(
         workbook,
-        "工作明细",
-        detail_headers,
+        "每日工作",
+        ["周报周期", "姓名", "部门/分组", "职位", "日期", "星期", "当日工作内容"],
+        daily_rows,
+        [24, 11, 16, 16, 13, 8, 100],
+    )
+    _sheet(
+        workbook,
+        "工作事项明细",
+        [
+            "周报周期",
+            "姓名",
+            "部门/分组",
+            "职位",
+            "状态",
+            "客户",
+            "工作事项",
+            "工作内容",
+            "产出说明",
+            "进展情况",
+            "完成率",
+            "计划完成",
+            "实际完成",
+            "是否按期",
+            "延期原因",
+            "下一步安排",
+            "负责人",
+            "协作人",
+        ],
         detail_rows,
-        [26, 12, 16, 16, 10, 16, 24, 45, 30, 30, 10, 13, 13, 10, 24, 30, 12, 16],
+        [24, 11, 16, 16, 9, 16, 24, 45, 30, 30, 10, 13, 13, 10, 24, 30, 12, 16],
     )
     workbook.properties.title = "周报导出"
     workbook.properties.creator = "鼎驰周报系统"
@@ -287,10 +350,4 @@ def export_weekly(user, role_code, filters):
     stamp = timezone.localtime().strftime("%Y%m%d_%H%M%S")
     scope_label = {"mine": "我的", "members": "团队", "shared": "共享", "all": "全部可见"}[view]
     filename = f"周报导出_{scope_label}_{stamp}.xlsx"
-    return filename, buffer.getvalue(), len(submissions), len(detail_rows)
-
-
-def _role_name(role_code):
-    from apps.accounts.public import account_role_name
-
-    return account_role_name(role_code)
+    return filename, buffer.getvalue(), len(submissions), len(body_rows)
