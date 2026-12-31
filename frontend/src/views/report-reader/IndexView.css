@@ -1,0 +1,53 @@
+.reader { padding:12px 16px; min-width:0; color:var(--text); font-size:14px }
+header,.workspace,.choices,.members button { display:flex; align-items:center; gap:10px }
+header { flex-wrap:wrap; padding-bottom:8px }
+h1,h2 { margin:0 auto 0 0; font-size:19px }
+h2 { margin:0; font-size:17px }
+header h1 { margin:0; padding-right:12px; border-right:1px solid var(--line) }
+header small { margin-right:auto }
+header :is(button,select,input[type=month]),.step button { min-height:34px; height:34px; padding:4px 9px; font-size:14px }
+header label,.step,.modes { display:flex; align-items:center; white-space:nowrap; gap:5px; font-size:14px }
+header label:last-of-type { margin-right:auto }
+.step { margin-left:auto }
+.step button,.modes button { cursor:pointer; color:var(--text); border:1px solid var(--line); border-radius:7px; background:white }
+.modes button[aria-pressed=true] { background:var(--bg); color:var(--accent-dark) }
+.reader button:disabled { opacity:.52; cursor:default }
+.members small.seen:first-child:not(:last-child),.step button.seen { color:#14765e }
+.step button.seen { background:#edf9f4 }
+.workspace { align-items:stretch; border-top:1px solid var(--line); padding-top:8px; gap:18px }
+aside { flex:0 0 258px; border-left:1px solid var(--line); padding-left:14px }
+input,select { border:1px solid var(--line); border-radius:8px; padding:9px; min-width:0; background:var(--surface-strong); color:inherit }
+aside input { width:100% }
+.choices { margin:12px 0; gap:4px }
+aside button { border:none; padding:9px; border-radius:8px; background:transparent; color:var(--text); cursor:pointer }
+.choices button { flex:1; padding:8px 2px }
+aside button:hover,aside button[aria-pressed=true] { color:var(--accent-dark); background:var(--bg) }
+.members { overflow:auto; max-height:60vh; margin-top:10px }
+.members button { justify-content:space-between; width:100%; text-align:left }
+.members small:last-child { display:block }
+.members small:first-child:not(:last-child) { color:var(--accent) }
+small,p { color:var(--muted); font-size:14px }
+.content { min-width:0; flex:1 }
+
+.reader { font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif; font-size:15px; line-height:1.65 }
+.reader :is(input,button,select) { font-family:inherit }
+.reader select { font-size:15px }
+aside { order:2; min-width:0 }
+.org-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px }
+.org-heading button { color:var(--accent-dark); font-size:14px; padding:6px 8px }
+.members .department { font-weight:600; background:var(--surface-soft); margin:7px 0; overflow-wrap:anywhere }
+.members small { font-size:13px }
+.members button:not(.department) { padding-left:16px; line-height:1.6 }
+.members button[aria-pressed=true] { box-shadow:inset 3px 0 var(--accent) }
+.fullscreen { position:fixed; inset:0; z-index:100000; background:white; border-radius:0; margin:0; overflow:auto; display:flex; flex-direction:column; height:100dvh; max-width:none; width:100% }
+.fullscreen .workspace { flex:1; min-height:0 }
+.fullscreen .content,.fullscreen aside { display:flex; flex-direction:column; min-height:0 }
+.fullscreen .members,.fullscreen :deep(.scroll) { flex:1; max-height:none; min-height:180px }
+@media(max-width:1000px) {
+  .reader { padding:10px }
+  .workspace { display:block }
+  aside { border:none; padding:0; margin-bottom:12px }
+  .members,.fullscreen .members { display:block; min-height:0; max-height:180px; flex:none }
+  .fullscreen .content { min-height:65dvh }
+  header { gap:6px }
+}

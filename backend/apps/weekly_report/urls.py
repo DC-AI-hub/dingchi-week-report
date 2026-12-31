@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import monthly_overview_views, submission_export_views, submission_views, views
+from . import monthly_overview_views, reader_views, submission_export_views, submission_views, views
 from . import monthly_plan_management_views as monthly_views
 from .monthly_plan_task_views import (
     monthly_plan_task_list_view,
@@ -10,6 +10,7 @@ from .monthly_plan_task_views import (
 app_name = "weekly_report"
 
 urlpatterns = [
+    path("reader-state/<str:month_key>/", reader_views.state, name="reader-state"),
     path("monthly-weekly-reports/", monthly_overview_views.overview),
     path(
         "monthly-weekly-reports/<str:employee_id>/<str:month_key>/", monthly_overview_views.overview

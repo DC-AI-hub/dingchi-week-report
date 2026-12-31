@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from "vue-router"
 
 export const mobileRoutes: RouteRecordRaw[] = [
+  { path: "/mobile/report-reader", name: "mobile-report-reader", component: () => import("@/views/report-reader/IndexView.vue"), meta: { title: "月报预览", requiresAuth: true, mobile: true } },
   {path:"/mobile/weekly-reports/monthly/:employeeId/:monthKey",name:"mobile-weekly-report-month-detail",component:()=>import("@/mobile/views/weekly-report/MonthDetailView.vue"),meta:{title:"月度周报",requiresAuth:true,mobile:true}},
   {path:"/mobile/monthly-plans/:planId/change",name:"mobile-monthly-plan-change-new",component:()=>import("@/mobile/views/monthly-plan/EditView.vue"),meta:{mobile:true,title:"填写月度计划变更",requiresAuth:true}},
   { path: "/mobile/reporting-position", name: "mobile-reporting-position", redirect: to => ({name:to.query.target === "mobile-monthly-plan-new"?"mobile-monthly-plan-new":"mobile-weekly-report-new"}) },
@@ -96,6 +97,12 @@ export const mobileRoutes: RouteRecordRaw[] = [
         name: "mobile-system-settings-models",
         component: () => import("@/views/system-settings/ModelConfigurationView.vue"),
         meta: { mobile: true, title: "系统设置 - 模型配置" },
+      },
+      {
+        path: "weekly-reports",
+        name: "mobile-system-settings-weekly",
+        component: () => import("@/mobile/views/weekly-report/all/IndexView.vue"),
+        meta: { mobile: true, title: "系统设置 - 周报管理", requiresAuth: true, adminOnly: true },
       },
     ],
   },

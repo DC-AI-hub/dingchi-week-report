@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import TaskProgress from "@/features/weekly-report/components/TaskProgress.vue"
 import { useRouter } from "vue-router"
 
 import type { DashboardReport, DashboardGroupStats, DashboardMemberStats, DashboardSummary, DashboardTeamTask } from "@/features/dashboard/types"
@@ -9,7 +10,9 @@ import { currentTasks, partners, taskName, timing } from "../composables/useOver
 
 const props = defineProps<{ menu: string[]; data: DashboardSummary; plans: DashboardTeamTask[]; planError: boolean }>()
 const router = useRouter()
-const drawer = ref<HTMLDialogElement>()
+const taskMaximized = ref(false)
+const maximized = ref(false)
+const overviewDialog = ref<HTMLDialogElement>()
 const detail = ref<HTMLDialogElement>()
 const active = ref(0)
 const team = ref<DashboardGroupStats>()
@@ -44,8 +47,8 @@ function open(index: number, group?: DashboardGroupStats) {
   filter.value = "全部"
   team.value = group
   person.value = undefined
-  if (!drawer.value?.open) drawer.value?.showModal()
-  if (drawer.value) drawer.value.scrollTop = 0
+  if (!overviewDialog.value?.open) overviewDialog.value?.showModal()
+  if (overviewDialog.value) overviewDialog.value.scrollTop = 0
 }
 function inspect(t: DashboardTeamTask) {
   task.value = t
@@ -64,9 +67,10 @@ function status(t: DashboardTeamTask) {
 defineExpose({ open, inspect })
 </script>
 <template>
-  <dialog ref="drawer" class="drawer" aria-label="总览明细">
+  <dialog ref="overviewDialog" class="overview-dialog" :class="{maximized}" @close="maximized=false" aria-label="总览明细">
     <header><div class="tabs"><button v-for="(name,i) in menu" :key="name" :class="{selected:i===active}" @click="open(i)">{{ name }}</button></div>
-      <button aria-label="关闭明细" @click="drawer?.close()">×</button>
+      <button class="maximize" @click="maximized=!maximized">{{ maximized?'退出全屏':'全屏查看' }}</button>
+      <button aria-label="关闭明细" @click="overviewDialog?.close()">×</button>
     </header>
     <template v-if="active===0 && !person">
       <h2>本周人员与团队任务</h2>
@@ -104,14 +108,15 @@ defineExpose({ open, inspect })
         <strong>{{ active===3 ? t.output_description : taskName(t) }}</strong>
         <span>{{ t.employee_name }}{{ active===5 ? ' ↔ '+t.collaborator_names : '' }}</span>
         <span>{{ t.planned_completion_date ? t.planned_completion_date + ' · ' : '' }}{{ status(t) }}</span>
-        <b>{{ t.progress_percent === null ? "—" : Math.round(t.progress_percent)+'%' }} ›</b>
+        <TaskProgress class="task-progress" :percent="t.progress_percent" />
       </button>
     </template>
   </dialog>
-  <dialog ref="detail" class="detail" aria-label="任务详情">
+  <dialog ref="detail" class="detail" :class="{maximized:taskMaximized}" @close="taskMaximized=false" aria-label="任务详情">
     <template v-if="task">
-      <header><h2>{{ taskName(task) }}</h2><button aria-label="关闭任务" @click="detail?.close()">×</button></header>
-      <p>{{ task.group_name }} · {{ task.employee_name }}　{{ status(task) }}　进度 {{ task.progress_percent === null ? "—" : task.progress_percent+'%' }}</p>
+      <header><h2>{{ taskName(task) }}</h2><button class="maximize" @click="taskMaximized=!taskMaximized">{{ taskMaximized?'退出全屏':'全屏查看' }}</button><button aria-label="关闭任务" @click="detail?.close()">×</button></header>
+      <p>{{ task.group_name }} · {{ task.employee_name }}　{{ status(task) }}</p>
+      <TaskProgress :percent="task.progress_percent" />
       <dl>
         <dt>计划日期</dt><dd>{{ task.planned_completion_date || "待排期" }}</dd>
         <dt>工作内容</dt><dd>{{ task.work_content || task.progress_text || "—" }}</dd>

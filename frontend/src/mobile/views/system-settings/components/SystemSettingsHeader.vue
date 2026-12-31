@@ -12,6 +12,9 @@ import { RouterLink } from "vue-router"
       <RouterLink :to="{ name: 'mobile-system-settings-models' }" active-class="is-active">
         模型配置
       </RouterLink>
+      <RouterLink :to="{ name: 'mobile-system-settings-weekly' }" active-class="is-active">
+        周报管理
+      </RouterLink>
     </nav>
   </section>
 </template>

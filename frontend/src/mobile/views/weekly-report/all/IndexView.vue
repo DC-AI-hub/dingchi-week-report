@@ -125,6 +125,9 @@ watch(() => route.query, () => {
         @restored="changePage(page)"
         :reports="reports"
         scope="all"
+        :return-query="route.name === 'mobile-system-settings-weekly' ? {
+          from: 'weekly-admin', ...queryFilters(), filter_role_code: filters.role_code || undefined,
+        } : undefined"
         :is-loading="isLoading"
         :can-edit="cannotEditOrDelete"
         :can-delete="cannotEditOrDelete"

@@ -9,6 +9,7 @@ import BackButton from "@/components/navigation/BackButton.vue"
 import TodoFloatingWidget from "@/features/todos/components/TodoFloatingWidget.vue"
 import GlobalWatermark from "@/components/security/GlobalWatermark.vue"
 import { useAuthStore } from "@/features/auth/store"
+import { previewOnly, canReadTeam } from "@/features/auth/reading"
 import { formatDateTime } from "@/utils/date"
 
 import NavIcon from "./components/NavIcon.vue"
@@ -48,6 +49,9 @@ const secondaryBackLocation = computed(() => {
     if (typeof value === "string") query[key] = value
     else if (Array.isArray(value)) query[key] = value.filter((item): item is string => item !== null)
   }
+  if (isSystemAdmin.value && route.query.from === "weekly-admin") {
+    return { name: "system-settings-weekly", query }
+  }
   return { name: "weekly-reports", query }
 })
 const watermarkText = computed(() => {
@@ -68,8 +72,9 @@ type NavItem = {
 
 const navItems = computed<NavItem[]>(() => [
   { label: "总览", to: "/", icon: "home", visible: true },
-  { label: "月度计划", to: "/monthly-plans", icon: "report", visible: true },
-  { label: weeklyReportLabel, to: "/weekly-reports", icon: "report", visible: true },
+  { label: "月度计划", to: "/monthly-plans", icon: "report", visible: !previewOnly(authStore.roles) },
+  { label: weeklyReportLabel, to: "/weekly-reports", icon: "report", visible: !previewOnly(authStore.roles) },
+  { label: "月报预览", to: "/report-reader", icon: "report", visible: canReadTeam(authStore.roles) },
   {
     label: "用户管理",
     to: "/users",

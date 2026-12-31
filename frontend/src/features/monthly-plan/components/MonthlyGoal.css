@@ -1,0 +1,26 @@
+.monthly-goal{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);color:var(--text-strong,#16345c)}
+.goal-tools,.targets,.types,.targets label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.goal-tools{justify-content:space-between}
+.types{background:#edf4ff;padding:4px;border-radius:10px;gap:2px}
+button{border:0;background:transparent;color:#1661ce;padding:7px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:14px}
+.types button{color:#506988}
+.types button[aria-pressed=true]{color:#125fd0;background:white;box-shadow:0 1px 4px #21529829;font-weight:600}
+.targets{background:#f3f8ff;border-radius:10px;padding:14px;gap:14px 36px}
+.targets label{font-weight:500}
+input,textarea{font:inherit;color:inherit;border:1px solid #d6e4f6;border-radius:7px;padding:8px;background:white;box-sizing:border-box}
+input{width:80px;text-align:center}
+input:focus,textarea:focus{outline:2px solid #66a4ff}
+textarea{width:100%;resize:vertical;line-height:1.65;padding:12px}
+h4,p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+p{line-height:1.65}
+.goal-scroll{overflow:auto;border:1px solid #dbe7f6;border-radius:10px}
+.goal-grid{border-collapse:separate;border-spacing:0;width:100%;font-size:inherit;table-layout:auto}
+.goal-grid th,.goal-grid td{padding:10px;white-space:nowrap;text-align:center;border-bottom:1px solid #e4ecf8}
+.goal-grid th{font-weight:600;background:#f3f8ff}
+.goal-grid td:first-child,.goal-grid th:first-child{position:sticky;left:0;z-index:1;min-width:148px;max-width:185px;white-space:normal;overflow-wrap:anywhere;box-shadow:1px 0 #dfebfa}
+.goal-grid td:first-child{background:white}
+.goal-grid td:first-child input{width:100%;text-align:left}
+.goal-grid tr:last-child td{border-bottom:0}
+strong{color:#1262cd}
+small{display:block;font-size:13px;line-height:1.6;font-weight:400;color:#597292}
+@media(max-width:650px){.targets{gap:8px}.targets label{width:100%;justify-content:space-between}.goal-grid td:first-child,.goal-grid th:first-child{min-width:114px}.goal-grid td,.goal-grid th{padding:6px}button{padding:7px}}

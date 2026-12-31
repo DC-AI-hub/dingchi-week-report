@@ -3,11 +3,13 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router"
 import { setReportRole } from "@/shared/api/report-context"
 
 import { useAuthStore } from "@/features/auth/store"
+import { canReadTeam, previewOnly } from "@/features/auth/reading"
 
 import { mobileRoutes } from "./mobile"
 import { isMobileDevice, mobilePath } from "@/shared/utils/device-routing"
 
 const routes: RouteRecordRaw[] = [
+  { path: "/report-reader", name: "report-reader", component: () => import("@/views/report-reader/IndexView.vue"), meta: { title: "月报预览", requiresAuth: true } },
   {path:"/weekly-reports/monthly/:employeeId/:monthKey",name:"weekly-report-month-detail",component:()=>import("@/views/weekly-report/MonthDetailView.vue"),meta:{title:"月度周报",requiresAuth:true}},
   {path:"/monthly-plans/:planId/change",name:"monthly-plan-change-new",component:()=>import("@/views/monthly-plan/EditView.vue"),meta:{title:"填写月度计划变更",requiresAuth:true}},
   { path: "/reporting-position", name: "reporting-position", redirect: to => ({name:to.query.target === "monthly-plan-new"?"monthly-plan-new":"weekly-report-new"}) },
@@ -104,6 +106,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import("@/views/system-settings/ModelConfigurationView.vue"),
         meta: { title: "系统设置 - 模型配置" },
       },
+      {
+        path: "weekly-reports",
+        name: "system-settings-weekly",
+        component: () => import("@/views/weekly-report/all/IndexView.vue"),
+        meta: { title: "系统设置 - 周报管理", requiresAuth: true, adminOnly: true },
+      },
     ],
   },
   {
@@ -142,6 +150,11 @@ router.beforeEach(async (to) => {
   }
   if (to.meta.adminOnly && authStore.effectiveRole?.role_code !== "system_admin") {
     return { name: home }
+  }
+  const target = String(to.name).replace(/^mobile-/, "")
+  if (target === "report-reader" && !canReadTeam(authStore.roles)) return { name: home }
+  if (previewOnly(authStore.roles) && /^(weekly-reports|monthly-plans|(weekly-report|monthly-plan(-change)?)-(new|edit))$/.test(target)) {
+    return { name: mobile ? "mobile-report-reader" : "report-reader", query: to.query, replace: true }
   }
   setReportRole("")
   return true

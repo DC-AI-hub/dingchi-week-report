@@ -1,7 +1,13 @@
 dialog{color:#173563;background:#fff;border:0;border-radius:16px;padding:0 20px 22px;max-height:88vh;overflow:auto;overflow-wrap:anywhere}
 dialog::backdrop{background:#07265366}
-.drawer{margin:0 0 0 auto;width:min(990px,96vw);height:100dvh;max-height:none;border-radius:16px 0 0 16px}
-.detail{width:min(610px,94vw);margin:auto}
+dialog.overview-dialog{margin:auto;width:min(1060px,96vw);max-width:none}
+dialog.maximized{max-width:none;width:100vw;height:100dvh;max-height:none;border-radius:0}
+header .maximize{margin-left:auto;font-size:14px;white-space:nowrap}
+header .tabs{min-width:0;overflow-x:auto}
+header .tabs button{white-space:nowrap}
+.detail{width:min(840px,94vw);margin:auto}
+.task-progress{width:96px}
+header h2{min-width:0}
 header,.row,.tabs{display:flex;align-items:center;gap:8px}
 header{position:sticky;top:0;justify-content:space-between;background:white;padding:14px 0;border-bottom:1px solid #e1ecf9}
 header>button{font-size:22px}

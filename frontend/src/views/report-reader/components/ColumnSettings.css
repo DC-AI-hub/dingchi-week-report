@@ -1,0 +1,33 @@
+dialog { margin:auto; width:min(700px,96vw); max-width:none; max-height:none; border:0; padding:0; border-radius:16px; color:var(--text); font:inherit; font-size:14px }
+dialog::backdrop { background:#11264e66; backdrop-filter:blur(3px) }
+form { display:flex; flex-direction:column; max-height:91dvh }
+header,footer,.line,button { display:flex; align-items:center; gap:8px }
+header,footer,.line { padding:10px 20px }
+header { padding-top:18px; color:var(--accent-dark) }
+strong { font-size:19px; color:var(--text) }
+header small { background:var(--bg); border-radius:14px; padding:3px 10px }
+header button,b { margin-right:0 }
+header button,.cancel { margin-left:auto }
+b { flex:1 }
+input,select,button { color:inherit; font:inherit; background:white; border:1px solid var(--line); padding:7px; border-radius:7px; min-width:0 }
+button { cursor:pointer; justify-content:center; color:var(--accent-dark); border-color:transparent }
+button:hover,button[aria-pressed=true] { background:var(--bg); border-color:var(--line) }
+input[type=search] { flex:1 }
+select { width:31% }
+.fields { overflow:auto; min-height:0; overscroll-behavior:contain }
+.row { display:grid; grid-template-columns:minmax(0,1fr) 84px 64px 64px; align-items:center; padding:5px 20px; border-bottom:1px solid var(--line); text-align:center }
+.row button:not(.handle) { justify-self:center; color:var(--muted) }
+.row button[aria-pressed=true] { background:#def5ee; color:#007967 }
+.handle { cursor:grab; text-align:left; justify-content:start; color:var(--text); padding:3px 0 }
+.handle small { display:block; color:var(--muted) }
+.heading { background:var(--surface-soft); color:var(--muted); padding-block:10px }
+.heading span:first-child { text-align:left }
+footer { border-top:1px solid var(--line); flex-wrap:wrap }
+.apply,.apply:hover { background:var(--accent-dark); color:white; padding-inline:20px }
+.apply:disabled { opacity:.4 }
+p { text-align:center }
+@media(max-width:520px) {
+  .row { grid-template-columns:minmax(0,1fr) 64px 44px 44px; padding-inline:8px }
+  header,footer,.line { padding:7px; gap:3px }
+  button { padding:5px }
+}

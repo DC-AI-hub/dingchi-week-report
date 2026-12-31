@@ -25,3 +25,21 @@ export interface MonthDetail {
     monthly_parts: SubmissionPart[];
     weeks: MonthWeek[];
 }
+
+export interface ReaderSettings {
+  columns: {key:string;show:boolean;width:number}[]
+  density:string
+  pinned:string
+}
+export interface ReadingPreferences {
+  size:number
+  focus:boolean
+  tracking:boolean
+  expanded:boolean
+}
+export interface ReaderState {
+  preferences?:Partial<ReadingPreferences>
+  settings:ReaderSettings|null
+  reads:Record<string,{read:boolean;version:string}>
+}
+export type ReaderPatch = Partial<ReaderState> & {import_only?:boolean}

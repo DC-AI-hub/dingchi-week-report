@@ -1,0 +1,9 @@
+.meter { display:block; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums }
+.zero { --ink:#b43b32; --fill:#d95141; --track:#f8dcd8 }
+.early { --ink:#995400; --fill:#ed981c }
+.active { --ink:#205fb7; --fill:#3583eb }
+.done { --ink:#06705a; --fill:#12a681 }
+progress { appearance:none; display:block; width:100%; max-width:220px; height:7px; margin:4px 0 6px; border:0; border-radius:6px; overflow:hidden; background:var(--track,#e6edf6) }
+progress::-webkit-progress-bar { background:var(--track,#e6edf6) }
+progress::-webkit-progress-value { background:var(--fill); border-radius:6px }
+progress::-moz-progress-bar { background:var(--fill); border-radius:6px }

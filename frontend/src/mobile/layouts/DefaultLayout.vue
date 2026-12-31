@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router"
 import { ChevronLeft } from "lucide-vue-next"
 import companyLogo from "@/assets/brand/dingchi-logo.png"
 import { useAuthStore } from "@/features/auth/store"
+import { previewOnly, canReadTeam } from "@/features/auth/reading"
 import NoticeCenter from "@/mobile/components/feedback/NoticeCenter.vue"
 import GlobalWatermark from "@/mobile/components/security/GlobalWatermark.vue"
 import TodoFloatingWidget from "@/mobile/features/todos/components/TodoFloatingWidget.vue"
@@ -18,6 +19,10 @@ function goBack() {
   }
   const previous = router.options.history.state.back
   if (typeof previous === "string" && previous.startsWith("/mobile") && !previous.startsWith("/mobile/login")) { router.back(); return }
+  if (admin.value && route.query.from === "weekly-admin") {
+    void router.push({ name: "mobile-system-settings-weekly", query: route.query })
+    return
+  }
   const path = route.path.startsWith("/mobile/monthly-plans/") ? "/mobile/monthly-plans" : route.path.startsWith("/mobile/weekly-reports/") ? "/mobile/weekly-reports" : "/mobile"
   const query = typeof route.query.tab === "string" ? {tab: route.query.tab} : undefined
   void router.push({path,query})
@@ -30,8 +35,11 @@ function isActive(path: string) {
 const admin = computed(() => auth.roles.some(role => role.role_code === "system_admin"))
 const links = computed(() => [
   { label: "总览", path: "/mobile" },
-  { label: "月度计划", path: "/mobile/monthly-plans" },
-  { label: "周报", path: "/mobile/weekly-reports" },
+  ...(previewOnly(auth.roles) ? [] : [
+    { label: "月度计划", path: "/mobile/monthly-plans" },
+    { label: "周报", path: "/mobile/weekly-reports" },
+  ]),
+  ...(canReadTeam(auth.roles) ? [{ label: "月报预览", path: "/mobile/report-reader" }] : []),
   { label: "AI 助手", path: "/mobile/ai-chat" },
   ...(admin.value ? [
     { label: "用户管理", path: "/mobile/users" },

@@ -341,4 +341,21 @@ class WeeklyReportDailyTask(SnowflakeIdModel):
         ordering = ["work_date", "id"]
 
 
+class ReaderState(SnowflakeIdModel):
+    """空月份存账号列配置，其他月份存逐人阅读版本及已读标志。"""
+
+    reader_id = models.BigIntegerField()
+    month_key = models.CharField(max_length=7, blank=True)
+    state = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "weekly_reader_state"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reader_id", "month_key"], name="uq_weekly_reader_month"
+            )
+        ]
+
+
 from .submission_models import ReportSubmission, ReportSubmissionChange  # noqa: E402,F401
